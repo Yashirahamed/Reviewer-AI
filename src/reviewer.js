@@ -78,9 +78,14 @@ async function reviewFileWithAgentLoop(apiKey, file, customInstructions = '', ma
 
     } catch (error) {
       core.warning(`Validation failed on attempt ${attempt + 1}: ${error.message}`);
+      
+      // Throw immediately on Auth / Bad Request errors to notify the user
+      if (error.response && (error.response.status === 400 || error.response.status === 401 || error.response.status === 403)) {
+         throw new Error(`LLM API Request Failed (Status ${error.response.status}). Is your MODEL_API_KEY valid? Details: ${error.message}`);
+      }
+      
       if (attempt === maxRetries) {
-        core.error(`Agent loop aborted. Failed to get valid JSON for ${file.filename} after ${maxRetries} retries.`);
-        return [];
+        throw new Error(`Agent loop aborted. Failed to get valid JSON for ${file.filename} after ${maxRetries} retries. Last error: ${error.message}`);
       }
       // AGENT LOOP: Feed the error back to the LLM to recursively correct itself
       userPrompt += `\n\nERROR: The previous response failed JSON parsing with error: ${error.message}. You MUST return ONLY valid JSON matching the requested schema. Do not include markdown codeblocks.`;

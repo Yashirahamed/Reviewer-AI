@@ -40,17 +40,30 @@ async function run() {
       allComments = allComments.concat(fileComments);
     }
     
-    if (allComments.length > 0) {
-      core.info(`Generated ${allComments.length} review comments. Posting to PR...`);
-      const commitId = await getLatestCommitId(config.githubToken, prNumber);
-      await postReviewComments(config.githubToken, prNumber, allComments, commitId);
-      core.info('Successfully posted review comments.');
-    } else {
-      core.info('AI found no critical issues to report. Great job!');
-    }
+    core.info(`Generated ${allComments.length} review comments. Posting to PR...`);
+    const commitId = await getLatestCommitId(config.githubToken, prNumber);
+    await postReviewComments(config.githubToken, prNumber, allComments, commitId);
+    core.info('Successfully posted review comments.');
     
   } catch (error) {
     core.setFailed(error.message);
+    
+    // Attempt to post the fatal error directly to the PR Conversation page!
+    try {
+      const config = getConfig();
+      let prNumber = config.prNumber || (githubContext.context.payload.pull_request && githubContext.context.payload.pull_request.number);
+      if (prNumber) {
+         const octokit = githubContext.getOctokit(config.githubToken);
+         await octokit.rest.issues.createComment({
+           owner: githubContext.context.repo.owner,
+           repo: githubContext.context.repo.repo,
+           issue_number: prNumber,
+           body: `### 🚨 AI Code Review Error\n\nI encountered a fatal error during the review process:\n\n\`\`\`text\n${error.message}\n\`\`\`\n\n*Check your \`MODEL_API_KEY\` secret or the Action Logs for more details.*`
+         });
+      }
+    } catch (e) {
+      core.error("Also failed to post the error comment to the PR: " + e.message);
+    }
   }
 }
 
