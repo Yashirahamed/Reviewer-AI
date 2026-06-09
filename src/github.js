@@ -65,7 +65,7 @@ async function postReviewComments(token, prNumber, comments, commitId) {
     return;
   }
 
-  // Create a PR review containing our inline comments
+  // 1. Create a PR review containing our inline comments
   await octokit.rest.pulls.createReview({
     owner,
     repo,
@@ -77,6 +77,18 @@ async function postReviewComments(token, prNumber, comments, commitId) {
       line: c.line,
       body: c.body
     }))
+  });
+
+  // 2. Post a summary comment so it explicitly shows up on the main Conversation page
+  const summaryBody = `### 🤖 AI Code Review Summary\n\nI found **${comments.length}** issues in this Pull Request:\n\n` + 
+    comments.map(c => `- **${c.path} (Line ${c.line})**: ${c.body.split('\\n')[0]}`).join('\\n') +
+    `\n\n*Please check the **Files changed** tab to see my detailed code fixes!*`;
+
+  await octokit.rest.issues.createComment({
+    owner,
+    repo,
+    issue_number: prNumber,
+    body: summaryBody
   });
 }
 
