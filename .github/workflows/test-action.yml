@@ -1,0 +1,17 @@
+name: "AI Code Review"
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      
+      - name: Run AI PR Reviewer
+        uses: ./ # Runs the action defined in the root directory
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          model_api_key: ${{ secrets.MODEL_API_KEY }}

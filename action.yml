@@ -1,0 +1,15 @@
+name: 'AI PR Reviewer for C#'
+description: 'Automated code review using LLMs focusing on C# best practices, SOLID, and Async patterns.'
+inputs:
+  github_token:
+    description: 'GITHUB_TOKEN to interact with the GitHub API'
+    required: true
+  model_api_key:
+    description: 'API Key for the LLM (e.g., Gemini)'
+    required: true
+  pr_number:
+    description: 'The Pull Request number'
+    required: false
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
