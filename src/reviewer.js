@@ -37,14 +37,28 @@ async function callGemini(apiKey, promptText) {
 /**
  * Reviews a single file's patch using an Agent Validation Loop to enforce JSON output.
  */
-async function reviewFileWithAgentLoop(apiKey, file, maxRetries = 2) {
+async function reviewFileWithAgentLoop(apiKey, file, customInstructions = '', maxRetries = 2) {
   let userPrompt = `Please review the following patch for file: ${file.filename}\n\nPatch:\n${file.patch}`;
   let attempt = 0;
+
+  let finalSystemPrompt = SYSTEM_PROMPT;
+  if (customInstructions && customInstructions.trim() !== '') {
+    finalSystemPrompt += `\n\nADDITIONAL TEAM GUIDELINES TO ENFORCE:\n${customInstructions}`;
+  }
 
   while (attempt <= maxRetries) {
     try {
       core.info(`Auditing ${file.filename} (Attempt ${attempt + 1}/${maxRetries + 1})...`);
-      const responseText = await callGemini(apiKey, userPrompt);
+      
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const response = await axios.post(url, {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: finalSystemPrompt }] }
+      }, {
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      const responseText = response.data.candidates[0].content.parts[0].text;
       
       // Attempt to clean the response if the LLM hallucinated markdown blocks
       const cleanJsonStr = responseText.replace(/```json/g, '').replace(/```/g, '').trim();

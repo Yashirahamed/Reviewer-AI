@@ -10,6 +10,9 @@ inputs:
   pr_number:
     description: 'The Pull Request number'
     required: false
+  custom_instructions:
+    description: 'Optional custom instructions or team rules to append to the AI prompt'
+    required: false
 runs:
   using: 'node20'
   main: 'dist/index.js'

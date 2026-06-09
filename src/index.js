@@ -36,7 +36,7 @@ async function run() {
     let allComments = [];
     
     for (const file of csFiles) {
-      const fileComments = await reviewFileWithAgentLoop(config.modelApiKey, file);
+      const fileComments = await reviewFileWithAgentLoop(config.modelApiKey, file, config.customInstructions);
       allComments = allComments.concat(fileComments);
     }
     
